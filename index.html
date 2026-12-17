@@ -168,7 +168,68 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function addMes(d,n){const[y,m,dd]=d.split("-").map(Number);const t=new Date(y,m-1+n,1);const l=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(dd,l));return iso(t)}
 function addYm(m,n){return addMes(m+"-01",n).slice(0,7)}
 function load(){try{const s=JSON.parse(localStorage.getItem(K));if(s&&Array.isArray(s.contas))return s}catch(e){}
- return{contas:[],cartoes:[],subs:{pessoal:["Cartão","Assinaturas","Saúde"],casa:["Água","Energia","Internet","Supermercado"],empresa:["Aluguel","Softwares","Impostos"]}}}
+ return{contas:[],cartoes:[],subs:subsPadrao()}}
+/* ===== v10: catálogo pronto de categorias, subcategorias e sugestões ===== */
+const CATALOGO={subs:{
+ pessoal:["Cartão","Assinaturas","Saúde","Academia","Escola/curso","Transporte","Veículo","Pet","Empréstimo","Beleza","Alimentação","Lazer","Doações","Vestuário","Outros"],
+ casa:["Aluguel","Condomínio","IPTU","Energia","Água","Gás","Internet","Celular","TV por assinatura","Supermercado","Diarista","Manutenção","Seguro","Financiamento","Outros"],
+ empresa:["Aluguel","Energia","Internet","Softwares","Armazenamento","Site e domínio","Contabilidade","Impostos","Marketing","Equipamentos","Manutenção","Material","Fornecedores","Transporte","Pessoal","Taxas bancárias","Seguro","Outros"]}};
+const SUBICON={Cartão:"💳",Assinaturas:"🔁",Saúde:"🩺",Academia:"🏋️","Escola/curso":"🎓",Transporte:"🚗",Veículo:"🚙",Pet:"🐾",Empréstimo:"🏦",Beleza:"💇",Alimentação:"🍽️",Lazer:"🎉",Doações:"🙏",Vestuário:"👕",Aluguel:"🏠",Condomínio:"🏢",IPTU:"🏛️",Energia:"💡",Água:"💧",Gás:"🔥",Internet:"🌐",Celular:"📱","TV por assinatura":"📺",Supermercado:"🛒",Diarista:"🧹",Manutenção:"🔧",Seguro:"🛡️",Financiamento:"🏡",Softwares:"🖥️",Armazenamento:"☁️","Site e domínio":"🌍",Contabilidade:"📒",Impostos:"🧾",Marketing:"📣",Equipamentos:"📷",Material:"📦",Fornecedores:"🖨️",Pessoal:"👥","Taxas bancárias":"🏦"};
+// [título, categoria, subcategoria, tipo, palavras-chave (sem acento, separadas por |)]
+// A ordem importa: a primeira regra que bater vence.
+const SUG_RAW=[
+ ["Aluguel do estúdio","empresa","Aluguel","fixa","aluguel do estudio|aluguel estudio|aluguel do studio"],
+ ["Energia do estúdio","empresa","Energia","variavel","energia do estudio|luz do estudio"],
+ ["Internet do estúdio","empresa","Internet","fixa","internet do estudio|internet do studio"],
+ ["Softwares e assinaturas","empresa","Softwares","fixa","adobe|creative cloud|lightroom|photoshop|canva|google workspace|gsuite|g suite|capcut|chatgpt|notion|dropbox"],
+ ["Armazenamento na nuvem","empresa","Armazenamento","fixa","armazenamento|backblaze"],
+ ["Domínio e hospedagem","empresa","Site e domínio","periodica","dominio|hospedagem|hostinger|wix|godaddy|registro br"],
+ ["Contador","empresa","Contabilidade","fixa","contador|contabilidade|contabil"],
+ ["Impostos (DAS/MEI)","empresa","Impostos","periodica","das|mei|simples nacional|darf|inss"],
+ ["Tráfego pago","empresa","Marketing","variavel","trafego|meta ads|facebook ads|instagram ads|google ads|impulsionamento|anuncio"],
+ ["Equipamentos fotográficos","empresa","Equipamentos","eventual","lente|lentes|camera|flash|tripe|equipamento|iluminacao"],
+ ["Laboratório e impressão","empresa","Fornecedores","variavel","laboratorio|impressao|album|revelacao|moldura"],
+ ["Material de consumo","empresa","Material","variavel","embalagem|caixa|papel|material"],
+ ["Maquininha e taxas","empresa","Taxas bancárias","variavel","tarifa|maquininha|pagseguro|mercado pago|stone|cielo|taxa bancaria|mensalidade banco"],
+ ["Pró-labore","empresa","Pessoal","fixa","pro labore|prolabore|funcionario|salario|freela"],
+ ["Seguro do estúdio","empresa","Seguro","periodica","seguro do estudio|seguro equipamento|seguro dos equipamentos"],
+ ["Transporte do estúdio","empresa","Transporte","variavel","frete|entrega|motoboy|sedex|correios"],
+ ["Aluguel","casa","Aluguel","fixa","aluguel"],
+ ["Condomínio","casa","Condomínio","fixa","condominio"],
+ ["IPTU","casa","IPTU","periodica","iptu"],
+ ["Energia elétrica","casa","Energia","variavel","energia|cpfl|enel|cemig|light|copel|celesc"],
+ ["Água","casa","Água","variavel","agua|sabesp|copasa|sanepar|embasa"],
+ ["Gás","casa","Gás","variavel","gas|comgas|botijao|ultragaz|supergasbras"],
+ ["Internet","casa","Internet","fixa","internet|banda larga|fibra|net virtua|claro net|vivo fibra|tim live|oi fibra"],
+ ["TV por assinatura","casa","TV por assinatura","fixa","tv a cabo|tv por assinatura|sky|claro tv|net tv"],
+ ["Celular","casa","Celular","fixa","celular|plano de celular|recarga|vivo|claro|tim|oi"],
+ ["Supermercado","casa","Supermercado","variavel","supermercado|mercado|atacadao|carrefour|assai|pao de acucar|hortifruti"],
+ ["Diarista","casa","Diarista","variavel","diarista|faxina|empregada|domestica"],
+ ["Manutenção da casa","casa","Manutenção","eventual","conserto|reparo|encanador|eletricista|manutencao da casa"],
+ ["Seguro residencial","casa","Seguro","periodica","seguro residencial|seguro da casa"],
+ ["Financiamento do imóvel","casa","Financiamento","fixa","financiamento imovel|financiamento do imovel|financiamento da casa|financiamento imobiliario"],
+ ["Cartão de crédito","pessoal","Cartão","variavel","cartao|fatura"],
+ ["Assinatura de streaming","pessoal","Assinaturas","fixa","netflix|spotify|prime video|amazon prime|disney|hbo|youtube premium|deezer|apple music|globoplay|icloud|google one"],
+ ["Plano de saúde","pessoal","Saúde","fixa","plano de saude|unimed|amil|hapvida|sulamerica|bradesco saude|convenio"],
+ ["Academia","pessoal","Academia","fixa","academia|smart fit|bluefit|total pass|gympass"],
+ ["Escola ou curso","pessoal","Escola/curso","fixa","escola|faculdade|curso|colegio|creche|idiomas|ingles"],
+ ["Combustível","pessoal","Transporte","variavel","combustivel|gasolina|etanol|diesel|posto"],
+ ["Transporte por app","pessoal","Transporte","eventual","uber|taxi|cabify|estacionamento|pedagio"],
+ ["IPVA","pessoal","Veículo","periodica","ipva|licenciamento|dpvat"],
+ ["Seguro do carro","pessoal","Veículo","periodica","seguro do carro|seguro auto|seguro veiculo"],
+ ["Financiamento do carro","pessoal","Veículo","fixa","financiamento do carro|financiamento veiculo|consorcio"],
+ ["Pet","pessoal","Pet","variavel","pet|racao|veterinario|petshop"],
+ ["Empréstimo","pessoal","Empréstimo","fixa","emprestimo|consignado"],
+ ["Beleza","pessoal","Beleza","variavel","cabeleireiro|barbearia|manicure|estetica|salao"],
+ ["Alimentação","pessoal","Alimentação","variavel","ifood|restaurante|lanche|delivery|rappi"],
+ ["Doações","pessoal","Doações","variavel","igreja|doacao|dizimo|oferta"],
+ ["Lazer","pessoal","Lazer","eventual","cinema|show|viagem|passeio|ingresso"]
+];
+const SUGESTOES=SUG_RAW.map(([t,cat,sub,tp,kw])=>({t,cat,sub,tp,re:new RegExp("\\b("+kw+")\\b")}));
+function subsPadrao(){return JSON.parse(JSON.stringify(CATALOGO.subs))}
+function mergeSubs(k){S.subs=S.subs||{};for(const[c,l]of Object.entries(CATALOGO.subs)){if(k&&k!==c)continue;S.subs[c]=S.subs[c]||[];for(const s of l)if(!S.subs[c].includes(s))S.subs[c].push(s)}}
+const normTxt=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function sugerir(txt){const n=normTxt(txt);if(!n)return null;return SUGESTOES.find(s=>s.re.test(n))||null}
 let S=load();
 const DEF={priv:false,anim:true,vib:true,antec:1,sons:true,vol:0.35};
 const CFG=(()=>{try{return JSON.parse(localStorage.getItem(K+"_cfg"))||{}}catch(e){return{}}})();
@@ -275,8 +336,8 @@ function area2(ms){const v=ms.map(x=>sum(S.contas.filter(c=>ym(c.d)===x))),mx=Ma
  return `<svg viewBox="0 0 ${W} ${H+16}" width="100%"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8bff" stop-opacity=".4"/><stop offset="1" stop-color="#2f8bff" stop-opacity="0"/></linearGradient></defs><path d="${l}L${q[0]} ${H}L${p[0][0]} ${H}Z" fill="url(#ag)"/><path d="${l}" fill="none" stroke="#2f8bff" stroke-width="2.2"/><line x1="${q[0]}" y1="${q[1]}" x2="${q[0]}" y2="${H}" stroke="#2f8bff" stroke-dasharray="2 3" opacity=".6"/><circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#2f8bff" stroke="#fff" stroke-width="1.5"/><rect x="${q[0]-34}" y="${q[1]-26}" width="68" height="17" rx="8.5" fill="#2f8bff"/><text x="${q[0]}" y="${q[1]-14}" fill="#fff" font-size="9" font-weight="700" text-anchor="middle">${lab}</text>${p.map((c,i)=>`<text x="${c[0]}" y="${H+12}" fill="${i===5?"#2f8bff":"#6d7483"}" font-size="9" text-anchor="middle">${MES[+ms[i].slice(5)-1].slice(0,3).toUpperCase()}</text>`).join("")}</svg>`}
 function area(ms){const v=ms.map(x=>sum(S.contas.filter(c=>ym(c.d)===x))),mx=Math.max(1,...v),W=300,H=110,p=v.map((y,i)=>[i*W/5,H-8-y/mx*(H-30)]),l=p.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join("");
  return `<svg viewBox="0 0 ${W} ${H+16}" width="100%"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8bff" stop-opacity=".45"/><stop offset="1" stop-color="#2f8bff" stop-opacity="0"/></linearGradient></defs><path d="${l}L${W} ${H}L0 ${H}Z" fill="url(#ag)"/><path d="${l}" fill="none" stroke="#2f8bff" stroke-width="2.5" stroke-linejoin="round"/>${p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${i===5?5:3}" fill="#2f8bff"/><text x="${q[0]}" y="${H+12}" fill="#8d94a3" font-size="9" text-anchor="${i?i===5?"end":"middle":"start"}">${MES[+ms[i].slice(5)-1].slice(0,3)}</text>`).join("")}</svg><small style="text-align:right">Este mês: ${R$(v[5])}</small>`}
-function vAjustes(){let o=`<div class="top"><h1>Ajustes</h1></div><h2>Categorias e subcategorias</h2>`;
- for(const[k,v]of Object.entries(CATS))o+=`<div class="card" style="margin-bottom:10px"><b style="color:${v[1]}">${v[0]}</b><div style="margin:8px 0">${(S.subs[k]||[]).map((s,i)=>`<button class="g" style="margin:0 6px 6px 0" data-a="subdel" data-i="${k}|${i}">${h(s)} ✕</button>`).join("")||"<small>Sem subcategorias</small>"}</div><div class="row"><input id="ns_${k}" placeholder="Nova subcategoria" style="margin:0"><button data-a="subadd" data-i="${k}" style="flex:none">Incluir</button></div></div>`;
+function vAjustes(){let o=`<div class="top"><h1>Ajustes</h1></div><h2>Categorias e subcategorias</h2><div class="row" style="margin:0 0 10px"><button class="g" data-a="subpadall">Carregar todos os padrões</button></div>`;
+ for(const[k,v]of Object.entries(CATS))o+=`<div class="card" style="margin-bottom:10px"><b style="color:${v[1]}">${v[0]}</b><div style="margin:8px 0">${(S.subs[k]||[]).map((s,i)=>`<button class="g" style="margin:0 6px 6px 0" data-a="subdel" data-i="${k}|${i}">${h(s)} ✕</button>`).join("")||"<small>Sem subcategorias</small>"}</div><button class="g" data-a="subpad" data-i="${k}" style="width:100%;margin:0 0 8px">Adicionar sugestões de ${v[0]}</button><div class="row"><input id="ns_${k}" placeholder="Nova subcategoria" style="margin:0"><button data-a="subadd" data-i="${k}" style="flex:none">Incluir</button></div></div>`;
  o+=`<h2>Tipos de conta</h2><div class="card">${Object.values(TIPOS).map(v=>`<div>${v[0]} <b>${v[1]}</b> <small style="display:inline">— ${v[2]}</small></div>`).join("")}</div>
  <h2>Cartões salvos</h2><div class="card">${(S.cartoes||[]).map((c,i)=>`<button class="g" style="margin:0 6px 6px 0" data-a="cdel" data-i="${i}">${h(c.nome)} ••${h(c.final)} ✕</button>`).join("")||"<small>Nenhum cartão</small>"}<div class="row" style="margin-top:8px"><input id="nc_n" placeholder="Banco / cartão" style="margin:0"><input id="nc_f" placeholder="Final" maxlength="4" inputmode="numeric" style="margin:0"><button data-a="cadd" style="flex:none">Incluir</button></div></div>${prefsHTML()}<h2>Avisos</h2><div class="card"><small style="margin-bottom:8px">O app avisa dos vencimentos sempre que é aberto. Para alarme com o app fechado, use o botão “Google Agenda” na Agenda.</small><button class="g" data-a="notif">Ativar notificação do navegador</button></div>
  <h2>Backup (seus dados ficam só neste aparelho)</h2><div class="card"><div class="row"><button data-a="bkp">Baixar backup</button><button class="g" data-a="imp">Importar backup</button></div><input type="file" id="fi" accept=".json,application/json" hidden><div class="row" style="margin-top:8px"><button class="g" data-a="csvi">Importar planilha (CSV)</button><button class="g" data-a="csvm">Modelo CSV</button></div><input type="file" id="fc2" accept=".csv,text/csv" hidden></div>
@@ -290,7 +351,7 @@ const subOpts=(cat,v)=>`<option value="">—</option>`+(S.subs[cat]||[]).map(s=>
 function form(id){const c=S.contas.find(x=>x.id===id)||{id:"",t:"",v:"",d:hoje(),cat:UI.esc||"pessoal",sub:"",tp:"fixa",meio:"Pix",inst:"",quem:"",rec:0,vezes:0};
  const op=(a,v)=>a.map(x=>`<option${x===v?" selected":""}>${h(x)}</option>`).join("");
  $("#ov").innerHTML=`<div class="mo" data-a="fechar"><b style="font-size:18px">${id?"Editar conta":"Nova conta"}</b><input type="hidden" id="f_id" value="${h(c.id)}">
- <button class="g" data-a="voz" style="width:100%;margin:10px 0">${I.mic}Falar a conta (ex.: “energia 150 reais dia 20”)</button>${(S.cartoes||[]).length?`<label>Cartão salvo</label><select id="f_cart" data-c="fcart"><option value="">—</option>${S.cartoes.map((k,i)=>`<option value="${i}">${h(k.nome)} ••${h(k.final)}</option>`).join("")}</select>`:""}<label>O que pagar</label><input id="f_t" value="${h(c.t)}" placeholder="Ex.: Energia CPFL">
+ <button class="g" data-a="voz" style="width:100%;margin:10px 0">${I.mic}Falar a conta (ex.: “energia 150 reais dia 20”)</button>${(S.cartoes||[]).length?`<label>Cartão salvo</label><select id="f_cart" data-c="fcart"><option value="">—</option>${S.cartoes.map((k,i)=>`<option value="${i}">${h(k.nome)} ••${h(k.final)}</option>`).join("")}</select>`:""}<label>O que pagar</label><input id="f_t" list="dl_t" value="${h(c.t)}" placeholder="Ex.: Energia CPFL">
  <div class="row"><div><label>Valor (R$)</label><input id="f_v" type="number" inputmode="decimal" step="0.01" min="0" value="${c.v}" placeholder="0,00"></div><div><label>Vencimento</label><input id="f_d" type="date" value="${c.d}"></div></div>
  <div class="row"><div><label>Categoria</label><select id="f_cat" data-c="fcat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}"${k===c.cat?" selected":""}>${v[0]}</option>`).join("")}</select></div><div><label>Subcategoria</label><select id="f_sub">${subOpts(c.cat,c.sub)}</select></div></div>
  ${c.pago?`<label>Data do pagamento</label><input id="f_pgd" type="date" value="${c.pagoEm||""}">`:""}<label>Tipo</label><select id="f_tp">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===c.tp?" selected":""}>${v[1]} — ${v[2]}</option>`).join("")}</select>
@@ -399,6 +460,8 @@ function prefsHTML(){
 document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.cfg;if(!k)return;CFG[k]=+e.target.value;saveCfg();render()});
 
 const _a3=act;act=function(a,i){
+ if(a==="subpad"){mergeSubs(i);save();render();toast("Sugestões adicionadas");return}
+ if(a==="subpadall"){mergeSubs();save();render();toast("Padrões carregados");return}
  if(a==="voltar"){const s=(UI.hist||[]).pop();if(s)Object.assign(UI,s);render();scrollTo(0,0);return}
  if(a==="limpar"){UI.q="";UI.de="";UI.ate="";UI.ft="";UI.fc="";UI.fs="abertas";render();return}
  if(["tab","contas-abertas","pagas","diahoje","diaamanha","goa","got","got2","goc"].includes(a)){UI.hist=UI.hist||[];UI.hist.push({tab:UI.tab,fs:UI.fs,ft:UI.ft,fc:UI.fc,dia:UI.dia,per:UI.per,mes:UI.mes,q:UI.q,de:UI.de,ate:UI.ate});if(UI.hist.length>30)UI.hist.shift()}
@@ -546,6 +609,20 @@ function contaHTML(){
 const _rend=render;render=function(){_rend();if(UI.hist&&UI.hist.length&&!document.querySelector("#app .back")){const tp=document.querySelector("#app .top,#app .hd");if(tp){const b=document.createElement("button");b.className="g back";b.dataset.a="voltar";b.textContent="‹ Voltar";b.style.cssText="margin-bottom:8px;padding:8px 14px;font-size:14px";tp.parentNode.insertBefore(b,tp)}}};
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="q"){UI.q=e.target.value;atualizaLista()}});
 document.addEventListener("change",e=>{if(e.target&&(e.target.id==="de"||e.target.id==="ate")){UI[e.target.id]=e.target.value||"";render()}});
+/* ===== v10: sugestões ao digitar a conta ===== */
+(function(){const dl=document.createElement("datalist");dl.id="dl_t";dl.innerHTML=SUGESTOES.map(s=>`<option value="${h(s.t)}">`).join("");document.body.appendChild(dl)})();
+function aplicarSugestao(txt){const s=sugerir(txt);if(!s)return;
+ if(document.getElementById("f_id")&&document.getElementById("f_id").value)return;
+ const cat=document.getElementById("f_cat"),sub=document.getElementById("f_sub"),tp=document.getElementById("f_tp");if(!cat)return;
+ if(cat.dataset.manual)return;
+ cat.value=s.cat;cat.dispatchEvent(new Event("change",{bubbles:true}));
+ if(sub&&[...sub.options].some(o=>o.value===s.sub))sub.value=s.sub;
+ if(tp)tp.value=s.tp;
+ toast("Sugestão: "+CATS[s.cat][0]+" › "+s.sub)}
+document.addEventListener("change",e=>{if(!e.target)return;
+ if(e.target.id==="f_cat"||e.target.id==="f_sub")e.target.dataset.manual="1";
+ if(e.target.id==="f_t")aplicarSugestao(e.target.value)});
+if(!cget("subv2")){mergeSubs();CFG.subv2=true;saveCfg();save()}
 sbLoad();
 applyCfg();
 sbInit().catch(()=>{});
